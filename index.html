@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seq2Synth — Benchmarking Temporal Fidelity in Synthetic Sequential Tabular Data</title>
+<meta name="description" content="Seq2Synth is a taxonomy-guided benchmark for synthetic sequential tabular data: timestamp, cross-sectional, longitudinal, and structural fidelity, with trajectory-aware utility and privacy. 13 datasets, 8 generators. CIKM 2026." />
+<meta property="og:title" content="Seq2Synth — Benchmarking Temporal Fidelity in Synthetic Sequential Tabular Data" />
+<meta property="og:description" content="A taxonomy-guided benchmark covering timestamp, cross-sectional, longitudinal, and structural fidelity across 13 datasets and 8 generators. CIKM 2026." />
+<meta property="og:type" content="website" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500;12..96,75..100,700;12..96,75..100,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --ink:#0D1320;
+  --ink-2:#161F31;
+  --ink-3:#26324a;
+  --paper:#F5F7F9;
+  --card:#FFFFFF;
+  --rule:#D9DEE6;
+  --rule-soft:#E9ECF1;
+  --text:#141B27;
+  --muted:#616B7C;
+  --real:#2C5CC5;
+  --real-soft:#EAF0FC;
+  --synth:#E07A2C;
+  --synth-soft:#FCF0E4;
+  --good:#1D7A5F;
+  --maxw:1180px;
+  --grid:rgba(20,27,39,.055);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:74px}
+body{
+  margin:0;background:var(--paper);color:var(--text);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+  font-size:16.5px;line-height:1.62;-webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,.15) 60%,transparent);
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,.15) 60%,transparent);
+}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px;position:relative;z-index:1}
+h1,h2,h3,h4{font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
+a{color:var(--real);text-decoration:none;border-bottom:1px solid rgba(44,92,197,.28)}
+a:hover{border-bottom-color:var(--real)}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+:focus-visible{outline:2.5px solid var(--synth);outline-offset:3px;border-radius:3px}
+
+/* ---------- nav ---------- */
+.nav{position:sticky;top:0;z-index:60;background:rgba(245,247,249,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.nav-in{max-width:var(--maxw);margin:0 auto;padding:0 24px;height:62px;display:flex;align-items:center;gap:22px}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:17px;letter-spacing:-.02em;color:var(--text);border:0}
+.brand .ticks{display:flex;gap:3px;align-items:flex-end;height:15px}
+.brand .ticks i{width:2px;background:var(--real);display:block;border-radius:1px}
+.brand .ticks i:nth-child(1){height:7px}.brand .ticks i:nth-child(2){height:12px}
+.brand .ticks i:nth-child(3){height:9px}.brand .ticks i:nth-child(4){height:15px;background:var(--synth)}
+.nav-links{margin-left:auto;display:flex;gap:20px;align-items:center}
+.nav-links a{font-family:"IBM Plex Mono",monospace;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:0;padding:4px 0;border-bottom:1.5px solid transparent}
+.nav-links a:hover,.nav-links a.on{color:var(--text);border-bottom-color:var(--synth)}
+.nav-gh{border:1px solid var(--rule)!important;border-radius:999px;padding:5px 13px!important;color:var(--text)!important;background:var(--card)}
+.nav-toggle{display:none}
+
+/* ---------- hero ---------- */
+.hero{background:var(--ink);color:#EEF1F6;position:relative;overflow:hidden;border-bottom:1px solid var(--ink)}
+.hero::before{
+  content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:28px 28px;
+  mask-image:radial-gradient(90% 70% at 22% 30%,#000,transparent);
+  -webkit-mask-image:radial-gradient(90% 70% at 22% 30%,#000,transparent);
+}
+.hero-in{position:relative;z-index:2;max-width:var(--maxw);margin:0 auto;padding:58px 24px 40px;display:grid;grid-template-columns:1.08fr .92fr;gap:46px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:9px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#AEB9CC;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 13px}
+.badge b{color:#fff;font-weight:600;letter-spacing:.1em}
+h1.title{font-size:clamp(34px,4.6vw,58px);font-weight:800;margin:20px 0 0;color:#fff;letter-spacing:-.035em}
+h1.title .em{color:var(--synth);font-style:normal}
+.tagline{margin:16px 0 0;font-size:18px;color:#C3CCDA;max-width:44ch}
+.authors{margin:24px 0 0;font-size:14.5px;color:#9AA6B8;line-height:1.75}
+.authors b{color:#DDE4EE;font-weight:500}
+.authors .note{display:block;font-size:12.5px;color:#79879C;margin-top:6px;font-family:"IBM Plex Mono",monospace}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:10px 17px;font-size:14.5px;font-weight:500;border:1px solid rgba(255,255,255,.2);color:#E7ECF3;background:rgba(255,255,255,.05)}
+.btn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.34)}
+.btn.primary{background:var(--synth);border-color:var(--synth);color:#22160B;font-weight:600}
+.btn.primary:hover{background:#efa15f;border-color:#efa15f}
+.stats{display:flex;gap:0;margin-top:34px;border-top:1px solid rgba(255,255,255,.14);padding-top:18px;flex-wrap:wrap}
+.stat{padding-right:30px;margin-right:30px;border-right:1px solid rgba(255,255,255,.13)}
+.stat:last-child{border-right:0;margin-right:0;padding-right:0}
+.stat b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:30px;font-weight:800;color:#fff;letter-spacing:-.03em}
+.stat span{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8E9BAF}
+
+/* signature timeline */
+.sig{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.13);border-radius:14px;padding:22px 22px 16px}
+.sig h4{font-size:12px;font-family:"IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#93A0B4;font-weight:500;margin-bottom:14px}
+.sig svg{width:100%;height:auto;display:block}
+.sig .legend{display:flex;gap:18px;margin-top:12px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:#93A0B4;flex-wrap:wrap}
+.sig .legend i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:1px}
+.dot{opacity:0;animation:pop .34s ease forwards}
+@keyframes pop{from{opacity:0;transform:translateY(-5px) scale(.4)}to{opacity:1;transform:none}}
+.flag{opacity:0;animation:fade .5s ease forwards;animation-delay:2.05s}
+@keyframes fade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.dot,.flag{animation:none!important;opacity:1}}
+
+/* ---------- sections ---------- */
+section{padding:70px 0;border-bottom:1px solid var(--rule-soft);position:relative;z-index:1}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--synth);display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.eyebrow::after{content:"";flex:1;height:1px;background:var(--rule);max-width:120px}
+h2.sec{font-size:clamp(26px,3vw,38px);letter-spacing:-.03em;max-width:24ch}
+.lede{font-size:17.5px;color:#3A4453;max-width:70ch;margin-top:16px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+
+/* dimension cards */
+.dims{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:36px}
+.dim{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+.dim::after{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:var(--real)}
+.dim:nth-child(2)::after{background:#5b7fd6}.dim:nth-child(3)::after{background:#c98a4b}.dim:nth-child(4)::after{background:var(--synth)}
+.dim .tag{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.dim h3{font-size:19px;margin:8px 0 8px}
+.dim p{margin:0;font-size:14.5px;color:#4A5462}
+.dim ul{margin:12px 0 0;padding-left:0;list-style:none}
+.dim li{font-family:"IBM Plex Mono",monospace;font-size:11.8px;color:var(--muted);padding:3px 0;border-top:1px dotted var(--rule)}
+.dim svg{margin-bottom:4px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:36px;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--card)}
+.step{padding:22px 20px;border-right:1px solid var(--rule)}
+.step:last-child{border-right:0}
+.step .n{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--synth);letter-spacing:.1em}
+.step h4{font-size:16.5px;margin:8px 0 8px}
+.step p{margin:0;font-size:14px;color:#4A5462}
+
+/* generic table */
+.tablewrap{margin-top:26px;border:1px solid var(--rule);border-radius:12px;background:var(--card);overflow:hidden}
+.tablescroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+thead th{
+  background:#F0F3F7;font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;
+  color:#4A5462;font-weight:600;text-align:right;padding:11px 14px;border-bottom:1px solid var(--rule);white-space:nowrap;
+}
+thead th:first-child,thead th.l{text-align:left}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--text);background:#E8EDF4}
+th.sortable::after{content:"↕";opacity:.32;margin-left:6px;font-size:10px}
+th.sortable.asc::after{content:"↑";opacity:1;color:var(--synth)}
+th.sortable.desc::after{content:"↓";opacity:1;color:var(--synth)}
+tbody td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--rule-soft);font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;font-size:13.5px}
+tbody td.l{text-align:left;font-family:"IBM Plex Sans",sans-serif;font-size:14.5px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#F7F9FC}
+td.best{font-weight:600;color:var(--real);background:var(--real-soft)}
+td.second{text-decoration:underline;text-decoration-color:rgba(44,92,197,.45);text-underline-offset:3px}
+td.na{color:#AEB6C2}
+.mname{font-weight:500}
+.fam{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--rule);color:var(--muted);margin-left:8px;white-space:nowrap}
+.fam.ar{border-color:rgba(224,122,44,.45);color:#B25F16;background:var(--synth-soft)}
+.rank{color:var(--muted);width:44px}
+.caption{padding:12px 16px;font-size:13px;color:var(--muted);background:#FAFBFD;border-top:1px solid var(--rule-soft)}
+
+/* leaderboard controls */
+.lb-head{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-top:34px}
+.tabs{display:flex;flex-wrap:wrap;gap:7px}
+.tab{font-family:"IBM Plex Mono",monospace;font-size:12.5px;letter-spacing:.04em;padding:7px 13px;border-radius:999px;border:1px solid var(--rule);background:var(--card);color:var(--muted);cursor:pointer}
+.tab:hover{border-color:#B9C2D0;color:var(--text)}
+.tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.ctrls{display:flex;gap:8px;align-items:center}
+.ctrls select,.ctrls button{font-family:"IBM Plex Mono",monospace;font-size:12.5px;padding:7px 11px;border-radius:8px;border:1px solid var(--rule);background:var(--card);color:var(--text);cursor:pointer}
+.ds-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.05em;padding:4px 10px;border-radius:6px;background:#EDF1F6;color:#485365;border:1px solid var(--rule-soft)}
+.chip b{color:var(--text);font-weight:600}
+
+/* findings */
+.finding{border-left:3px solid var(--synth);padding:2px 0 2px 20px;margin:34px 0 0}
+.finding h3{font-size:19px;margin-bottom:8px}
+.finding p{margin:0;color:#3D4756;font-size:15.5px}
+
+/* heatmap */
+.hm td.cell{color:#fff;font-weight:500}
+.scalebar{display:flex;align-items:center;gap:8px;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted)}
+.scalebar .bar{width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,#DCE6F6,#2C5CC5)}
+
+/* dataset grid */
+.dsgrid{overflow-x:auto;margin-top:26px}
+.core-dot{width:7px;height:7px;border-radius:50%;background:var(--synth);display:inline-block;margin-right:8px;vertical-align:1px}
+
+/* metric catalog */
+.cat{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:26px}
+.catbox{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:18px 20px}
+.catbox h4{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:9px}
+.catbox h4 span{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);font-weight:400;letter-spacing:.08em;text-transform:uppercase}
+.mlist{list-style:none;margin:0;padding:0}
+.mlist li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px dotted var(--rule);font-size:13.5px}
+.mlist li:first-child{border-top:0}
+.mlist code{font-size:12.5px;color:#26324a}
+.prov{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.prov.new{background:#E6F3ED;color:#1D7A5F}
+.prov.adapted{background:var(--synth-soft);color:#A85E1B}
+.prov.adopted{background:#EDF1F6;color:#576274}
+
+/* faq */
+details{background:var(--card);border:1px solid var(--rule);border-radius:10px;margin-top:10px;overflow:hidden}
+details summary{cursor:pointer;padding:15px 18px;font-weight:500;font-size:16px;list-style:none;display:flex;gap:12px;align-items:flex-start}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+";font-family:"IBM Plex Mono",monospace;color:var(--synth);font-size:17px;line-height:1.3}
+details[open] summary::before{content:"–"}
+details .body{padding:0 18px 18px 42px;color:#3D4756;font-size:15px}
+details .body p{margin:0 0 10px}
+details .body p:last-child{margin-bottom:0}
+
+/* cite */
+.bib{background:var(--ink);color:#D7DEE9;border-radius:12px;padding:20px 22px;font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.7;overflow-x:auto;position:relative;white-space:pre;margin-top:22px}
+.copy{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#E7ECF3;border-radius:7px;padding:5px 11px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.2)}
+
+footer{background:var(--ink);color:#8D9AAE;padding:44px 0 34px;position:relative;z-index:1}
+footer a{color:#C6D0DE;border-bottom-color:rgba(198,208,222,.3)}
+.foot-in{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:flex-start;font-size:13.5px}
+.foot-links{display:flex;gap:18px;flex-wrap:wrap;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+
+@media (max-width:980px){
+  .hero-in{grid-template-columns:1fr;gap:32px;padding-top:44px}
+  .dims{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .step{border-bottom:1px solid var(--rule)}
+  .step:nth-child(2){border-right:0}
+  .cols2,.cat{grid-template-columns:1fr}
+  .nav-links{display:none;position:absolute;top:62px;left:0;right:0;background:var(--card);border-bottom:1px solid var(--rule);flex-direction:column;align-items:flex-start;padding:14px 24px;gap:12px}
+  .nav-links.open{display:flex}
+  .nav-toggle{display:block;margin-left:auto;background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:6px 11px;font-family:"IBM Plex Mono",monospace;font-size:12px;cursor:pointer}
+}
+@media (max-width:640px){
+  .dims{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .step{border-right:0}
+  section{padding:52px 0}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top"><span class="ticks"><i></i><i></i><i></i><i></i></span>Seq2Synth</a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false">Menu</button>
+    <div class="nav-links" id="navLinks">
+      <a href="#leaderboards">Leaderboards</a>
+      <a href="#about">About</a>
+      <a href="#protocol">Protocol</a>
+      <a href="#datasets">Datasets</a>
+      <a href="#metrics">Metrics</a>
+      <a href="#faq">FAQ</a>
+      <a href="#cite">Cite</a>
+      <a class="nav-gh" href="https://github.com/KiwanKwon/Seq2Synth">GitHub →</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-in">
+    <div>
+      <span class="badge"><b>CIKM 2026</b> · Rome, Italy · Nov 7–11</span>
+      <h1 class="title">Temporal fidelity is <span class="em">not</span> implied by static fidelity.</h1>
+      <p class="tagline">Seq2Synth is a taxonomy-guided benchmark for synthetic sequential tabular data — evaluating the time axis itself, not just the pooled rows.</p>
+      <p class="authors">
+        <b>Kiwan Kwon*</b>, <b>Kangmin Kim*</b>, <b>Hojin Lee</b>, <b>Yeseong Jung</b>, <b>Hyeongwoo Kong</b>, <b>Vamsi K. Potluru</b>, <b>Saerom Park†</b>, <b>Yongjae Lee†</b>
+        <span class="note">UNIST · HUFS · Independent Researcher · LinqAlpha &nbsp;|&nbsp; * equal contribution · † corresponding authors</span>
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="#leaderboards">View leaderboards</a>
+        <a class="btn" href="https://doi.org/10.1145/3799682.3841108">Read the paper</a>
+        <a class="btn" href="https://github.com/KiwanKwon/Seq2Synth">Benchmark code</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>13</b><span>datasets · 6 domains</span></div>
+        <div class="stat"><b>8</b><span>generators</span></div>
+        <div class="stat"><b>4</b><span>fidelity dimensions</span></div>
+        <div class="stat"><b>27</b><span>metrics</span></div>
+      </div>
+    </div>
+
+    <div class="sig">
+      <h4>What static metrics miss</h4>
+      <svg viewBox="0 0 420 210" role="img" aria-label="A real timeline with evenly spaced unique timestamps compared to a synthetic timeline containing duplicate, missing, and out-of-range timestamps.">
+        <defs>
+          <marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 z" fill="#E07A2C"/>
+          </marker>
+        </defs>
+        <!-- real -->
+        <text x="0" y="26" fill="#93A0B4" font-family="IBM Plex Mono, monospace" font-size="11">REAL</text>
+        <line x1="0" y1="56" x2="420" y2="56" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+        <g fill="#4E84F0">
+          <circle class="dot" cx="24"  cy="56" r="5.5" style="animation-delay:.15s"/>
+          <circle class="dot" cx="74"  cy="56" r="5.5" style="animation-delay:.24s"/>
+          <circle class="dot" cx="124" cy="56" r="5.5" style="animation-delay:.33s"/>
+          <circle class="dot" cx="174" cy="56" r="5.5" style="animation-delay:.42s"/>
+          <circle class="dot" cx="224" cy="56" r="5.5" style="animation-delay:.51s"/>
+          <circle class="dot" cx="274" cy="56" r="5.5" style="animation-delay:.60s"/>
+          <circle class="dot" cx="324" cy="56" r="5.5" style="animation-delay:.69s"/>
+          <circle class="dot" cx="374" cy="56" r="5.5" style="animation-delay:.78s"/>
+        </g>
+        <g fill="#6C7A90" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">
+          <text x="24" y="78">t₀</text><text x="74" y="78">t₁</text><text x="124" y="78">t₂</text>
+          <text x="174" y="78">t₃</text><text x="224" y="78">t₄</text><text x="274" y="78">t₅</text>
+          <text x="324" y="78">t₆</text><text x="374" y="78">t₇</text>
+        </g>
+
+        <!-- synthetic -->
+        <text x="0" y="128" fill="#93A0B4" font-family="IBM Plex Mono, monospace" font-size="11">SYNTHETIC</text>
+        <line x1="0" y1="158" x2="420" y2="158" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+        <line x1="352" y1="146" x2="352" y2="170" stroke="rgba(255,255,255,.28)" stroke-width="1" stroke-dasharray="3 3"/>
+        <g fill="#E07A2C">
+          <circle class="dot" cx="24"  cy="158" r="5.5" style="animation-delay:1.00s"/>
+          <circle class="dot" cx="70"  cy="158" r="5.5" style="animation-delay:1.10s"/>
+          <circle class="dot" cx="78"  cy="158" r="5.5" style="animation-delay:1.20s"/>
+          <circle class="dot" cx="124" cy="158" r="5.5" style="animation-delay:1.30s"/>
+          <circle class="dot" cx="224" cy="158" r="5.5" style="animation-delay:1.45s"/>
+          <circle class="dot" cx="268" cy="158" r="5.5" style="animation-delay:1.55s"/>
+          <circle class="dot" cx="330" cy="158" r="5.5" style="animation-delay:1.70s"/>
+          <circle class="dot" cx="404" cy="158" r="5.5" style="animation-delay:1.85s"/>
+        </g>
+        <g class="flag" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#E07A2C">
+          <rect x="56" y="176" width="72" height="17" rx="4" fill="rgba(224,122,44,.14)" stroke="rgba(224,122,44,.4)"/>
+          <text x="63" y="188">duplicate</text>
+          <path d="M92,176 L82,166" stroke="#E07A2C" stroke-width="1" marker-end="url(#ar)"/>
+
+          <rect x="150" y="176" width="62" height="17" rx="4" fill="rgba(224,122,44,.14)" stroke="rgba(224,122,44,.4)"/>
+          <text x="157" y="188">missing</text>
+          <path d="M181,176 L176,166" stroke="#E07A2C" stroke-width="1" marker-end="url(#ar)"/>
+          <circle cx="174" cy="158" r="5.5" fill="none" stroke="rgba(224,122,44,.55)" stroke-dasharray="2.5 2.5"/>
+
+          <rect x="304" y="176" width="98" height="17" rx="4" fill="rgba(224,122,44,.14)" stroke="rgba(224,122,44,.4)"/>
+          <text x="311" y="188">out of range</text>
+          <path d="M390,176 L402,166" stroke="#E07A2C" stroke-width="1" marker-end="url(#ar)"/>
+        </g>
+      </svg>
+      <div class="legend">
+        <span><i style="background:#4E84F0"></i>Real</span>
+        <span><i style="background:#E07A2C"></i>Synthetic</span>
+        <span>Identical marginals · broken time axis</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= ABOUT ================= -->
+<section id="about">
+  <div class="wrap">
+    <div class="eyebrow">About the benchmark</div>
+    <h2 class="sec">Generators that match every marginal can still break the clock.</h2>
+    <div class="cols2" style="margin-top:22px">
+      <div>
+        <p class="lede" style="margin-top:0">Sequential tabular data — transaction logs, patient visits, loan performance records, sensor streams — is the dominant format in high-stakes domains. Yet single-table benchmarks treat records as independent samples, and relational benchmarks measure inter-table dependencies while staying agnostic to temporal ordering and population dynamics. Both collapse time into a static distribution.</p>
+        <p class="lede">The consequence is measurable. A state-of-the-art relational generator can reach near-perfect marginal fidelity while emitting duplicate timestamps, misordered records, and incomplete observation grids — properties that are <em>fixed by construction</em> in the real data, so there is no ambiguity about the correct value. Existing protocols report none of it.</p>
+      </div>
+      <div>
+        <p class="lede" style="margin-top:0"><b>Seq2Synth</b> replaces the fixed metric suite with a taxonomy-guided protocol. Each dataset is classified along four axes — time representation, sampling regularity, trajectory dependence, and schema structure — and that classification determines which temporal metrics are meaningful to compute at all.</p>
+        <p class="lede">On top of the four fidelity dimensions, we extend standard utility and privacy protocols to the trajectory level: downstream prediction that consumes history, and leakage that shows up as reproduced sub-sequences rather than matching rows.</p>
+      </div>
+    </div>
+
+    <div class="dims">
+      <div class="dim">
+        <svg width="46" height="26" viewBox="0 0 46 26" aria-hidden="true"><line x1="2" y1="13" x2="44" y2="13" stroke="#D9DEE6" stroke-width="1.5"/><circle cx="6" cy="13" r="3.4" fill="#2C5CC5"/><circle cx="17" cy="13" r="3.4" fill="#2C5CC5"/><circle cx="21" cy="13" r="3.4" fill="#E07A2C"/><circle cx="38" cy="13" r="3.4" fill="#2C5CC5"/></svg>
+        <div class="tag">TS</div>
+        <h3>Timestamp fidelity</h3>
+        <p>Is the generated time axis valid at all — before any repair or post-processing?</p>
+        <ul><li>Order · Uniqueness · Range</li><li>Regularity · Grid completeness</li><li>Interval &amp; duration similarity</li></ul>
+      </div>
+      <div class="dim">
+        <svg width="46" height="26" viewBox="0 0 46 26" aria-hidden="true"><line x1="16" y1="2" x2="16" y2="24" stroke="#D9DEE6" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M2,20 C10,6 22,22 44,8" fill="none" stroke="#2C5CC5" stroke-width="2"/><path d="M2,23 C12,12 20,10 44,15" fill="none" stroke="#E07A2C" stroke-width="2"/></svg>
+        <div class="tag">CS</div>
+        <h3>Cross-sectional fidelity</h3>
+        <p>Does the population distribution hold at each aligned time slice, not only after pooling?</p>
+        <ul><li>Per-slice numeric &amp; categorical marginals</li><li>Statistics · range · category coverage</li><li>Correlation &amp; contingency per slice</li></ul>
+      </div>
+      <div class="dim">
+        <svg width="46" height="26" viewBox="0 0 46 26" aria-hidden="true"><path d="M2,22 L10,14 L18,17 L26,7 L34,11 L44,4" fill="none" stroke="#2C5CC5" stroke-width="2"/><path d="M2,18 L10,20 L18,9 L26,16 L34,6 L44,12" fill="none" stroke="#E07A2C" stroke-width="1.6" stroke-dasharray="3 2"/></svg>
+        <div class="tag">LG</div>
+        <h3>Longitudinal fidelity</h3>
+        <p>Do within-entity dynamics survive — step by step and across the whole trajectory?</p>
+        <ul><li>First differences · state transitions</li><li>Autocorrelation similarity</li><li>MLD-TS · TT-Wasserstein</li></ul>
+      </div>
+      <div class="dim">
+        <svg width="46" height="26" viewBox="0 0 46 26" aria-hidden="true"><rect x="2" y="3" width="16" height="8" rx="2" fill="#2C5CC5" opacity=".85"/><rect x="2" y="15" width="16" height="8" rx="2" fill="#2C5CC5" opacity=".45"/><rect x="26" y="3" width="18" height="5" rx="2" fill="#E07A2C" opacity=".85"/><rect x="26" y="10" width="12" height="5" rx="2" fill="#E07A2C" opacity=".6"/><rect x="26" y="17" width="16" height="5" rx="2" fill="#E07A2C" opacity=".4"/></svg>
+        <div class="tag">ST</div>
+        <h3>Structural fidelity</h3>
+        <p>Are relational cardinalities preserved as they evolve over time?</p>
+        <ul><li>Sequence-length similarity</li><li>Temporal cardinality shape</li><li>Dynamic k-hop correlation</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PROTOCOL ================= -->
+<section id="protocol">
+  <div class="wrap">
+    <div class="eyebrow">Evaluation protocol</div>
+    <h2 class="sec">Four ordered steps, run identically for every dataset.</h2>
+    <p class="lede">Given a real relational dataset 𝒯 and a synthetic counterpart 𝒯̂, the benchmark decides what is measurable before it measures anything. The order matters: timestamp metrics are computed on raw generator output so that validity violations cannot be hidden by repair.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="n">STEP 01</div>
+        <h4>Classify the dataset</h4>
+        <p>Assign it along the four taxonomy axes: absolute or relative time, regular or irregular sampling, dependent or isolated trajectories, and schema type.</p>
+      </div>
+      <div class="step">
+        <div class="n">STEP 02</div>
+        <h4>Select applicable dimensions</h4>
+        <p>TS and LG apply broadly. CS requires absolute time <em>and</em> dependent trajectories. ST depends on the schema, with extra metrics for multi-child and multi-parent.</p>
+      </div>
+      <div class="step">
+        <div class="n">STEP 03</div>
+        <h4>Prepare metric inputs</h4>
+        <p>Timestamp metrics use raw output. Everything else runs after a post-processing pass: records sorted, timestamps aligned to the grid, validity corrections applied.</p>
+      </div>
+      <div class="step">
+        <div class="n">STEP 04</div>
+        <h4>Report dimension scores</h4>
+        <p>Each dimension score is the unweighted mean of its applicable sub-metrics, so no a priori importance ordering is imposed. Sub-metric profiles carry the diagnosis.</p>
+      </div>
+    </div>
+
+    <p class="lede small" style="margin-top:22px">Score conventions: every metric lands in [0, 1] and higher is better, except <code>TT-WassersteinDistance</code>, <code>DCR</code>, and <code>CS-DCR</code>, which are reported as raw distances. Static-distribution (SD) and TS use raw outputs; CS and ST use the sparse variant; LG uses interpolation-fill where complete trajectories are required.</p>
+  </div>
+</section>
+
+<!-- ================= LEADERBOARDS ================= -->
+<section id="leaderboards">
+  <div class="wrap">
+    <div class="eyebrow">Leaderboards</div>
+    <h2 class="sec">Per-dataset fidelity across five evaluation dimensions.</h2>
+    <p class="lede">Seven core datasets, each supported by at least six of the seven broadly applicable baselines. Pick a dataset, then sort by any dimension — the rank column follows your sort. Higher is better throughout; “—” marks a dimension that does not apply to that dataset or a model that does not support it.</p>
+
+    <div class="lb-head">
+      <div class="tabs" role="tablist" id="dsTabs"></div>
+      <div class="ctrls">
+        <select id="famFilter" aria-label="Filter models by generation mechanism">
+          <option value="all">All generators</option>
+          <option value="ar">Autoregressive only</option>
+          <option value="joint">Joint &amp; relational only</option>
+        </select>
+        <button id="dlCsv" type="button">Download CSV</button>
+      </div>
+    </div>
+
+    <div class="ds-meta" id="dsMeta"></div>
+
+    <div class="tablewrap">
+      <div class="tablescroll">
+        <table id="lbTable">
+          <thead>
+            <tr>
+              <th class="l">#</th>
+              <th class="l">Model</th>
+              <th class="sortable" data-key="sd" title="Static-distribution fidelity from prior benchmarks">SD</th>
+              <th class="sortable" data-key="ts" title="Timestamp fidelity">TS</th>
+              <th class="sortable" data-key="cs" title="Cross-sectional fidelity">CS</th>
+              <th class="sortable" data-key="lg" title="Longitudinal fidelity">LG</th>
+              <th class="sortable" data-key="st" title="Structural fidelity">ST</th>
+            </tr>
+          </thead>
+          <tbody id="lbBody"></tbody>
+        </table>
+      </div>
+      <div class="caption">Table 3 of the paper. Blue fill marks the best score in a column, underline the second best. Ranking is by the sorted column only — the dimensions are diagnostic, not additive, and the paper does not define a single aggregate score.</div>
+    </div>
+
+    <!-- FINDING 1 -->
+    <div class="finding">
+      <h3>Finding 1 · Temporal-aware dimensions are not interchangeable with static evaluation</h3>
+      <p>Across the seven core datasets, rankings induced by timestamp, longitudinal, and structural fidelity diverge sharply from the SD-based ranking — mean Spearman ρ of 0.36, 0.46, and 0.53, with 36%, 30%, and 27% of model pairs reversing order. Cross-sectional fidelity is the exception (pooled ρ = 0.82, 13% inversions), because it aggregates slice-wise scores over time and therefore preserves much of the global static ranking while still exposing temporally localized failures.</p>
+    </div>
+
+    <div class="tablewrap">
+      <div class="tablescroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="l">Dataset</th>
+              <th>SD vs TS · ρ</th><th>Inv.</th>
+              <th>SD vs CS · ρ</th><th>Inv.</th>
+              <th>SD vs LG · ρ</th><th>Inv.</th>
+              <th>SD vs ST · ρ</th><th>Inv.</th>
+            </tr>
+          </thead>
+          <tbody id="rankBody"></tbody>
+        </table>
+      </div>
+      <div class="caption">Table 4. Spearman ρ and inversion rates computed across models within each dataset; pooled ρ concatenates within-dataset ranks. Lower ρ and higher inversion rates mean static fidelity transfers worse to that temporal dimension.</div>
+    </div>
+
+    <!-- FINDING 2 -->
+    <div class="finding">
+      <h3>Finding 2 · Temporal sub-metrics expose architecture-specific failures</h3>
+      <p>Rossmann follows a daily grid with unique timestamps at one-day intervals, so <code>TimestampUniqueness</code> and <code>RegularityConsistency</code> equal 1.0 in the real data by construction. The joint-generation models score around 0.6 and 0.4 on those same properties — a violation read against a known reference value, not against another model's ranking. Autoregressive generators condition each event on the preceding sequence and preserve them; their strong SD scores show that plausible marginals can mask the failure entirely.</p>
+    </div>
+
+    <div class="tablewrap">
+      <div class="tablescroll">
+        <table id="tsTable">
+          <thead>
+            <tr>
+              <th class="l">Model</th>
+              <th class="sortable" data-key="order">Order</th>
+              <th class="sortable" data-key="unique">Unique</th>
+              <th class="sortable" data-key="duration">Duration</th>
+              <th class="sortable" data-key="regularity">Regularity</th>
+              <th class="sortable" data-key="grid">Grid</th>
+            </tr>
+          </thead>
+          <tbody id="tsBody"></tbody>
+        </table>
+      </div>
+      <div class="caption">Table 5 · Rossmann, before post-processing. Columns are <code>TemporalOrderConsistency</code>, <code>TimestampUniqueness</code>, <code>TrajectoryDurationSimilarity</code>, <code>RegularityConsistency</code>, and <code>GridCompleteness</code>. Note RTF's near-zero Order score alongside near-perfect Unique/Regularity/Grid: it generates a clean, regularly spaced axis whose global chronological direction is not anchored.</div>
+    </div>
+
+    <div class="cols2" style="margin-top:26px">
+      <div class="tablewrap" style="margin-top:0">
+        <div class="tablescroll">
+          <table id="csTable">
+            <thead>
+              <tr>
+                <th class="l">Model</th>
+                <th class="sortable" data-key="ks">KS-Comp</th>
+                <th class="sortable" data-key="tv">TV-Comp</th>
+                <th class="sortable" data-key="stat">StatSim</th>
+                <th class="sortable" data-key="cov">CatCov</th>
+                <th class="sortable" data-key="cont">ContSim</th>
+              </tr>
+            </thead>
+            <tbody id="csBody"></tbody>
+          </table>
+        </div>
+        <div class="caption">Table 6 · Cross-sectional sub-metrics on Rossmann, per time slice. RCTGAN and RelDiff recover per-slice categories (high CatCov) without their joint combinations (low ContSim).</div>
+      </div>
+
+      <div class="tablewrap hm" style="margin-top:0">
+        <div class="tablescroll">
+          <table>
+            <thead>
+              <tr>
+                <th class="l">Model</th>
+                <th>FirstDiff KSComp</th>
+                <th>TransMat TVComp</th>
+                <th>AutoCorr Sim</th>
+              </tr>
+            </thead>
+            <tbody id="lgBody"></tbody>
+          </table>
+        </div>
+        <div class="caption" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+          <span>Figure 3 · Longitudinal sub-metrics on Rossmann, interpolation-fill variant.</span>
+          <span class="scalebar">0.60 <span class="bar"></span> 1.00</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="lede small">Structural sub-metrics are only distinguishing on multi-child schemas; among the core datasets that is Walmart alone. There, RTF's low ST is driven by <code>SequenceLengthSimilarity</code> and <code>TemporalCardinalityShapeSimilarity</code> — it does not reliably control how many child records each parent gets, or how that count evolves. Relational diffusion models (RDBDiff, ClavaDDPM) improve substantially under ST despite weaker SD rankings. On linear schemas, ST reduces to sequence-length similarity and saturates near 1.0, which is why those rows carry little signal.</p>
+
+    <!-- FINDING 3 -->
+    <div class="finding">
+      <h3>Finding 3 · Temporal evaluation changes how privacy and utility read</h3>
+      <p>Row-level nearest-neighbour metrics treat records as exchangeable across time, and can misread risk in both directions. Larger CS-DCR values than DCR mean the row-level nearest neighbours were coming from unrelated timestamps — incidental overlap in a bounded row vocabulary, not re-identification. In the other direction, single-row exposure cannot see copied consecutive sub-sequences: RTF and TabDiT look safe under DCR/NNDR and become the riskiest models under NGP(3). The autoregressive mechanism that improves within-trajectory fidelity also increases trajectory-level leakage.</p>
+    </div>
+
+    <div class="cols2" style="margin-top:26px">
+      <div class="tablewrap" style="margin-top:0">
+        <div class="tablescroll">
+          <table>
+            <thead>
+              <tr>
+                <th class="l">Model</th>
+                <th>DCR</th><th>NNDR</th><th>CS-DCR</th><th>CS-NNDR</th><th>NGP(1)</th><th>NGP(3)</th>
+              </tr>
+            </thead>
+            <tbody id="privBody"></tbody>
+          </table>
+        </div>
+        <div class="caption">Table 7 · Privacy on Rossmann. DCR and CS-DCR are raw median nearest-neighbour distances; NNDR, CS-NNDR and NGP(n) = 1 − NgramExposure(n) are normalized to [0, 1]. Higher is safer in every column.</div>
+      </div>
+
+      <div class="tablewrap" style="margin-top:0">
+        <div class="tablescroll">
+          <table>
+            <thead>
+              <tr>
+                <th class="l">Dataset</th>
+                <th colspan="3" style="text-align:center;border-left:1px solid var(--rule)">MLE-TS</th>
+                <th colspan="3" style="text-align:center;border-left:1px solid var(--rule)">MLE-Temporal</th>
+              </tr>
+              <tr>
+                <th class="l"></th>
+                <th style="border-left:1px solid var(--rule)">ρ<sub>SD</sub></th><th>ρ<sub>long</sub></th><th>ρ<sub>all</sub></th>
+                <th style="border-left:1px solid var(--rule)">ρ<sub>SD</sub></th><th>ρ<sub>long</sub></th><th>ρ<sub>all</sub></th>
+              </tr>
+            </thead>
+            <tbody id="utilBody"></tbody>
+          </table>
+        </div>
+        <div class="caption">Table 8 · Correlation between fidelity dimensions and downstream utility, on the four datasets where MLE-Temporal applies (absolute time, regular grid, chronological split). As the task consumes more history, utility tracks longitudinal fidelity rather than static marginals.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DATASETS ================= -->
+<section id="datasets">
+  <div class="wrap">
+    <div class="eyebrow">Datasets</div>
+    <h2 class="sec">Thirteen datasets, six domains, classified before they are scored.</h2>
+    <p class="lede">The taxonomy is not descriptive metadata — it is what decides which metrics run. Cross-sectional fidelity, for instance, is undefined without absolute time and dependent trajectories, which is why AirBnB and PTB-XL show “—” in the CS column of every leaderboard. <span class="core-dot"></span>marks the seven core datasets used for cross-model comparison.</p>
+
+    <div class="tablewrap">
+      <div class="tablescroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="l">Dataset</th><th class="l">Domain</th><th class="l">Time repr.</th>
+              <th class="l">Periodicity</th><th class="l">Trajectories</th><th class="l">Schema</th>
+            </tr>
+          </thead>
+          <tbody id="dsBody"></tbody>
+        </table>
+      </div>
+      <div class="caption">Table 2. Schema types: <b>Single</b> — one table, time-invariant attributes implicit in the entity id. <b>Linear</b> — one parent table linked to one child trajectory table. <b>M-Child</b> / <b>M-Parent</b> / <b>M-C&amp;P</b> — multi-child, multi-parent, and both.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= METRICS ================= -->
+<section id="metrics">
+  <div class="wrap">
+    <div class="eyebrow">Metric catalog</div>
+    <h2 class="sec">Seven new metrics, sixteen adapted, four adopted as defined.</h2>
+    <p class="lede">Every metric declares its provenance and its applicability conditions. Adapted metrics reuse an established measure — usually an SDMetrics estimator — but change what it is computed over: inter-arrival times instead of feature values, a time slice instead of the pooled table, first differences instead of raw levels.</p>
+
+    <div class="cat" id="catalog"></div>
+
+    <p class="lede small">Scope: metrics are univariate (per feature, averaged over the applicable set), bivariate (per feature pair, averaged), or multivariate (joint over all features or a trajectory embedding). DCR and NNDR are time-agnostic baselines and are not counted in the provenance totals.</p>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section id="faq">
+  <div class="wrap">
+    <div class="eyebrow">FAQ</div>
+    <h2 class="sec">What the benchmark does, and what it deliberately does not do.</h2>
+
+    <details open>
+      <summary>Why not report a single Seq2Synth score?</summary>
+      <div class="body">
+        <p>Because a model can be strong along one temporal axis and fail on another, and collapsing that into a leaderboard number would hide exactly what the benchmark exists to surface. Timestamp and longitudinal metrics test whether individual trajectories are valid; cross-sectional metrics test whether the population evolves correctly over absolute time; structural metrics test relational cardinalities. Use it as a diagnostic protocol and read the dimensions jointly.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Rankings disagree — does that make the temporal ranking the correct one?</summary>
+      <div class="body">
+        <p>Not on its own. Different metric families capture different properties, so disagreement only shows the dimensions are not interchangeable. The stronger evidence comes from properties with a <em>fixed reference value in the real data</em>: on a daily grid with unique timestamps, uniqueness and regularity must equal 1.0. A score of 0.4 there is a violation, not a preference.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Why compute timestamp metrics before post-processing?</summary>
+      <div class="body">
+        <p>Sorting and deduplication would repair precisely the failures we are trying to detect. Timestamp fidelity runs on raw generator output; every other dimension needs a well-defined time axis, so those run after records are sorted and aligned to the defined grid. Imputation ablations for that pipeline are in the online appendix.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>What is NGP(n), and why is it not just DCR?</summary>
+      <div class="body">
+        <p>NGP(n) = 1 − NgramExposure(n) measures whether discretized synthetic trajectory fragments reproduce real length-<em>n</em> token subsequences. DCR and NNDR compare single rows, so they cannot see a copied run of consecutive events. NGP(1) isolates the row-level case; NGP(3) catches sequential reproduction. Models can look safe at n = 1 and be the riskiest at n = 3.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Which generators are evaluated?</summary>
+      <div class="body">
+        <p>Eight: ClavaDDPM, RCTGAN, RDBDiff, REaLTabFormer (RTF), RGCLD, RelDiff, SDV, and TabDiT. They split into autoregressive sequence models (RTF, TabDiT) and joint or relational generators (the rest) — a split that predicts their failure modes well. TabDiT covers only datasets whose structure it supports, hence the “—” rows.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>What should generator designers take from this?</summary>
+      <div class="body">
+        <p>Three things, none of which need a new model family. Model timestamps as ordered objects rather than ordinary continuous attributes. Give autoregressive generators explicit absolute-time anchoring — calendar embeddings, anchor tokens, or auxiliary timestamp losses — so token position is not confused with calendar time. Condition on sequence length and relational cardinality directly instead of letting them emerge, especially where parent–child counts evolve over time.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Can I add a generator or a dataset?</summary>
+      <div class="body">
+        <p>Yes. The evaluation code, taxonomy classification, and post-processing pipeline are in the <a href="https://github.com/KiwanKwon/Seq2Synth">GitHub repository</a>. A new dataset needs its taxonomy assignment first, since that determines which metrics are applicable; a new generator only needs to emit the expected table format. Open an issue or a pull request.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ================= CITE ================= -->
+<section id="cite">
+  <div class="wrap">
+    <div class="eyebrow">Citation</div>
+    <h2 class="sec">If Seq2Synth is useful in your work, please cite it.</h2>
+    <div class="bib" id="bib"><button class="copy" id="copyBib" type="button">Copy</button>@inproceedings{kwon2026seq2synth,
+  title     = {Seq2Synth: Benchmarking Temporal Fidelity in Synthetic Sequential Tabular Data},
+  author    = {Kwon, Kiwan and Kim, Kangmin and Lee, Hojin and Jung, Yeseong and
+               Kong, Hyeongwoo and Potluru, Vamsi K. and Park, Saerom and Lee, Yongjae},
+  booktitle = {Proceedings of the ACM International Conference on Information
+               and Knowledge Management (CIKM '26)},
+  year      = {2026},
+  address   = {Rome, Italy},
+  publisher = {Association for Computing Machinery},
+  doi       = {10.1145/3799682.3841108}
+}</div>
+    <p class="lede small">Supported by the National Research Foundation of Korea (NRF) grants funded by the Korea government (MSIT) — No. RS-2025-24803208, No. RS-2024-00354727 — and by IITP grants (No. RS-2020-II201336, AI Graduate School Program at UNIST; No. RS-2026-25616928; RS-2024-00436936; RS-2026-25528781), and by the Hankuk University of Foreign Studies Research Fund.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-in">
+    <div>
+      <div style="color:#E4E9F1;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:16px;letter-spacing:-.02em">Seq2Synth</div>
+      <div style="margin-top:6px">Benchmarking Temporal Fidelity in Synthetic Sequential Tabular Data · CIKM 2026, Rome</div>
+      <div style="margin-top:6px">UNIST · HUFS · LinqAlpha</div>
+    </div>
+    <div class="foot-links">
+      <a href="#leaderboards">Leaderboards</a>
+      <a href="#protocol">Protocol</a>
+      <a href="#datasets">Datasets</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/KiwanKwon/Seq2Synth">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ---------------- data ---------------- */
+const MODELS = {
+  ClavaDDPM: {fam:"joint",  note:"Cluster-guided relational diffusion"},
+  RCTGAN:    {fam:"joint",  note:"Row-conditional relational GAN"},
+  RDBDiff:   {fam:"joint",  note:"Graph-conditional diffusion"},
+  RTF:       {fam:"ar",     note:"REaLTabFormer, Seq2Seq transformer"},
+  RGCLD:     {fam:"joint",  note:"GNN + latent diffusion"},
+  RelDiff:   {fam:"joint",  note:"Graph-based relational diffusion"},
+  SDV:       {fam:"joint",  note:"Synthetic Data Vault, hierarchical"},
+  TabDiT:    {fam:"ar",     note:"Autoregressive diffusion transformer"}
+};
+const ORDER = Object.keys(MODELS);
+
+const DATASETS = {
+  rossmann:{name:"Rossmann", domain:"Retail", time:"Absolute", per:"Regular", traj:"Dependent", schema:"Linear"},
+  berka:{name:"Berka", domain:"Finance", time:"Absolute", per:"Irregular", traj:"Dependent", schema:"Linear"},
+  fannie:{name:"Fannie Mae", domain:"Finance", time:"Absolute", per:"Regular", traj:"Dependent", schema:"Linear"},
+  walmart:{name:"Walmart", domain:"Retail", time:"Absolute", per:"Regular", traj:"Dependent", schema:"M-Child"},
+  airbnb:{name:"AirBnB", domain:"Retail", time:"Relative", per:"Irregular", traj:"Dependent", schema:"Linear"},
+  ptbxl:{name:"PTB-XL", domain:"Health", time:"Relative", per:"Regular", traj:"Independent", schema:"Linear"},
+  freddie:{name:"Freddie Mac", domain:"Finance", time:"Absolute", per:"Regular", traj:"Dependent", schema:"Linear"}
+};
+
+/* Table 3 — [sd, ts, cs, lg, st] */
+const SCORES = {
+  rossmann:{ClavaDDPM:[.850,.607,.912,.917,1.000],RCTGAN:[.810,.562,.808,.872,1.000],RDBDiff:[.858,.608,.912,.915,1.000],RTF:[.809,.823,.882,.948,1.000],RGCLD:[.821,.598,.897,.902,1.000],RelDiff:[.799,.602,.817,.882,1.000],SDV:[.734,.565,.635,.789,1.000],TabDiT:[.932,.824,.965,.975,1.000]},
+  berka:{ClavaDDPM:[.948,.594,.691,.877,.993],RCTGAN:[.865,.620,.632,.858,.952],RDBDiff:[.992,.759,.829,.949,1.000],RTF:[.951,.907,.665,.896,1.000],RGCLD:[.922,.731,.671,.885,.993],RelDiff:[.898,.603,.626,.868,.952],SDV:[.695,.535,.448,.686,.814],TabDiT:[.909,.777,.651,.890,.958]},
+  fannie:{ClavaDDPM:[.900,.567,.965,.820,.998],RCTGAN:[.860,.550,.852,.787,.953],RDBDiff:[.876,.571,.870,.781,.822],RTF:[.854,.474,.777,.804,.817],RGCLD:[.906,.503,.876,.858,.990],RelDiff:[.899,.598,.849,.822,.750],SDV:[.814,.481,.772,.864,.848],TabDiT:null},
+  walmart:{ClavaDDPM:[.796,.610,.867,.887,.864],RCTGAN:[.861,.526,.785,.844,.731],RDBDiff:[.815,.608,.896,.868,.887],RTF:[.719,.455,.605,.690,.518],RGCLD:[.950,.600,.891,.872,.882],RelDiff:[.898,.598,.828,.852,.804],SDV:[.857,.522,.746,.814,.786],TabDiT:null},
+  airbnb:{ClavaDDPM:[.967,.875,null,.964,.987],RCTGAN:[.909,.840,null,.970,.924],RDBDiff:[.963,.824,null,.965,1.000],RTF:[.879,.777,null,.967,.631],RGCLD:[.925,.843,null,.969,.981],RelDiff:[.937,.860,null,.969,1.000],SDV:[.711,.811,null,.909,.938],TabDiT:[.923,.860,null,.965,.912]},
+  ptbxl:{ClavaDDPM:[.886,.594,null,.927,1.000],RCTGAN:[.576,.330,null,.841,1.000],RDBDiff:[.896,.577,null,.909,1.000],RTF:[.625,1.000,null,.915,.999],RGCLD:[.692,.534,null,.906,1.000],RelDiff:[.669,.591,null,.922,1.000],SDV:[.758,.675,null,.920,1.000],TabDiT:null},
+  freddie:{ClavaDDPM:[.944,.713,.924,.842,.995],RCTGAN:[.882,.688,.843,.797,.972],RDBDiff:[.986,.660,.982,.915,1.000],RTF:[.853,.581,.777,.784,.695],RGCLD:[.975,.736,.930,.875,.993],RelDiff:[.920,.752,.847,.841,1.000],SDV:[.810,.747,.740,.780,.965],TabDiT:null}
+};
+
+/* Table 4 */
+const RANKDIS = [
+  ["AirBnB",0.714,0.21,null,null,-0.071,0.57,0.755,0.22],
+  ["Berka",0.595,0.29,0.905,0.11,0.905,0.11,0.497,0.28],
+  ["Fannie Mae",0.500,0.33,0.857,0.14,0.071,0.48,0.429,0.38],
+  ["Freddie Mac",-0.107,0.52,1.000,0.00,1.000,0.00,0.775,0.20],
+  ["PTB-XL",0.143,0.48,null,null,0.393,0.33,0.408,0.17],
+  ["Rossmann",0.571,0.25,0.929,0.07,0.690,0.21,null,null],
+  ["Walmart",0.107,0.43,0.321,0.33,0.250,0.38,0.286,0.38],
+  ["Mean (per-dataset)",0.360,0.36,0.802,0.13,0.463,0.30,0.525,0.27],
+  ["Pooled",0.403,null,0.819,null,0.477,null,0.497,null]
+];
+
+/* Table 5 — Rossmann timestamp sub-metrics */
+const TSSUB = {
+  ClavaDDPM:[.507,.629,.462,.402,.644],RCTGAN:[.512,.594,.287,.372,.611],
+  RDBDiff:[.510,.628,.466,.402,.644],RTF:[.001,.999,.942,.997,.999],
+  RGCLD:[.507,.619,.435,.392,.636],RelDiff:[.509,.616,.507,.369,.618],
+  SDV:[.508,.594,.350,.364,.596],TabDiT:[.023,.978,1.000,.959,.983]
+};
+
+/* Table 6 — Rossmann cross-sectional sub-metrics */
+const CSSUB = {
+  ClavaDDPM:[.951,.912,.775,.969,.828],RCTGAN:[.874,.688,.723,.972,.505],
+  RDBDiff:[.948,.913,.774,.969,.830],RTF:[.904,.828,.875,.910,.702],
+  RGCLD:[.940,.892,.765,.935,.806],RelDiff:[.881,.738,.681,.972,.563],
+  SDV:[.562,.496,.727,.734,.263],TabDiT:[.996,.947,.947,.972,.896]
+};
+
+/* Figure 3 — Rossmann longitudinal sub-metrics */
+const LGSUB = {
+  TabDiT:[.981,.957,.954],SDV:[.738,.923,.932],RGCLD:[.747,.935,.891],
+  RelDiff:[.646,.910,.909],ClavaDDPM:[.622,.859,.980],RTF:[.789,.931,.693],
+  RCTGAN:[.608,.838,.914],RDBDiff:[.627,.858,.857]
+};
+
+/* Table 7 — Rossmann privacy */
+const PRIV = {
+  ClavaDDPM:[8.06,.707,49.46,.653,.002,.912],RCTGAN:[9.22,.709,73.48,.695,.074,.998],
+  RDBDiff:[6.08,.662,16.24,.489,.000,.833],RTF:[9.06,.721,64.80,.742,.028,.180],
+  RGCLD:[8.06,.707,54.72,.697,.014,.907],RelDiff:[12.04,.703,96.72,.693,.209,.998],
+  SDV:[9.85,.707,86.76,.661,.221,.999],TabDiT:[11.00,.766,62.84,.753,.008,.267]
+};
+
+/* Table 8 — utility correlations */
+const UTIL = [
+  ["Rossmann",0.690,0.524,0.667,0.929,0.690,0.786],
+  ["Fannie Mae",0.321,0.321,0.107,-0.143,0.643,-0.214],
+  ["Walmart",-0.464,0.607,0.500,0.071,0.643,0.750],
+  ["Freddie Mac",0.143,0.143,0.214,0.750,0.750,0.821],
+  ["Average",0.173,0.399,0.372,0.402,0.682,0.536]
+];
+
+/* Table 2 — full 13-dataset taxonomy */
+const TAXONOMY = [
+  ["Rossmann","Retail","Absolute","Regular","Dependent","Linear",true],
+  ["Berka","Finance","Absolute","Irregular","Dependent","Linear",true],
+  ["Fannie Mae","Finance","Absolute","Regular","Dependent","Linear",true],
+  ["Walmart","Retail","Absolute","Regular","Dependent","M-Child",true],
+  ["AirBnB","Retail","Relative","Irregular","Dependent","Linear",true],
+  ["PTB-XL","Health","Relative","Regular","Independent","Linear",true],
+  ["Freddie Mac","Finance","Absolute","Regular","Dependent","Linear",true],
+  ["Citi Bike","Transport","Absolute","Irregular","Dependent","Single",false],
+  ["CMAPSS","Industry","Relative","Regular","Independent","Single",false],
+  ["Coupon","Retail","Absolute","Irregular","Dependent","M-C&P",false],
+  ["Google Cluster","IT","Relative","Both","Independent","M-Child",false],
+  ["H&M","Retail","Absolute","Irregular","Dependent","M-Parent",false],
+  ["Home Credit","Finance","Relative","Regular","Dependent","M-Child",false]
+];
+
+/* Table 9 — metric catalog */
+const CATALOG = [
+  {group:"Timestamp", cond:"All schemas · applies to every dataset", items:[
+    ["TemporalOrderConsistency","Fraction of consecutive pairs that are non-decreasing","new"],
+    ["TimestampUniqueness","Fraction of intervals strictly positive — duplicates before dedup","new"],
+    ["TemporalRangeCompliance","Fraction of records inside the real temporal domain","new"],
+    ["RegularityConsistency","Intervals matching the canonical spacing (regular series)","new"],
+    ["GridCompleteness","Grid-point multiplicity coverage, capped at real (regular series)","new"],
+    ["TimeIntervalDistributionSimilarity","KS complement on inter-arrival times (irregular series)","adapted"],
+    ["TrajectoryDurationSimilarity","KS complement on trajectory spans","adapted"]
+  ]},
+  {group:"Cross-sectional", cond:"Absolute time · dependent trajectories", items:[
+    ["CS-KSComplement","Numerical distribution shape within each time partition","adapted"],
+    ["CS-StatisticSimilarity","Time-local mean / median / std","adapted"],
+    ["CS-RangeCoverage","Synthetic values inside the real per-slice range","adapted"],
+    ["CS-TVComplement","Categorical distributions per slice","adapted"],
+    ["CS-CategoryCoverage","Real categories present in the synthetic slice","adapted"],
+    ["CS-CorrelationSimilarity","Numeric pairwise correlation per slice","adapted"],
+    ["CS-ContingencySimilarity","Categorical co-occurrence per slice","adapted"]
+  ]},
+  {group:"Longitudinal", cond:"Within-entity trajectories · regular sampling", items:[
+    ["FirstDifferenceKSComplement","KS complement on pooled first differences","adapted"],
+    ["TransitionMatrixTVDComplement","TV complement on per-timestep transition matrices","adapted"],
+    ["AutoCorrelationSimilarity","Autocorrelation over lags up to min(L/4, 50)","adapted"],
+    ["TT-WassersteinDistance","Optimal transport over spectral trajectory embeddings","adopted"],
+    ["MLD-TS","Classifier detectability of real vs synthetic trajectories","adopted"]
+  ]},
+  {group:"Structural", cond:"Schema-dependent · extra metrics for multi-child", items:[
+    ["SequenceLengthSimilarity","KS complement on trajectory-length distributions","adopted"],
+    ["TemporalCardinalityShapeSimilarity","Child counts inside aligned temporal windows","adapted"],
+    ["DynamicKHopCorrelationSimilarity","Time-averaged cross-table k-hop correlation","adapted"]
+  ]},
+  {group:"Privacy", cond:"Row-level, slice-level, and sequential leakage", items:[
+    ["DCR / NNDR","Time-agnostic nearest-neighbour baselines","adopted"],
+    ["CS-DCR / CS-NNDR","Same nearest-neighbour computation, restricted to a time slice","adapted"],
+    ["NGP(n)","1 − exposure of real length-n token subsequences","new"]
+  ]},
+  {group:"Utility", cond:"Train on synthetic, test on real", items:[
+    ["MLE-TS","Trajectory-level prediction, AUC on held-out real trajectories","adopted"],
+    ["MLE-Temporal","Record-level prediction from observed history, chronological split","new"]
+  ]}
+];
+
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+const fmt = (v, d=3) => (v === null || v === undefined) ? "—" : v.toFixed(d);
+const el = (t, cls, txt) => { const n = document.createElement(t); if(cls) n.className = cls; if(txt !== undefined) n.textContent = txt; return n; };
+
+function markBest(tbody, colIdx, higherBetter = true){
+  colIdx.forEach(ci => {
+    const cells = [...tbody.rows].map(r => r.cells[ci]).filter(Boolean);
+    const vals = cells.map(c => parseFloat(c.dataset.v)).filter(v => !isNaN(v));
+    if(!vals.length) return;
+    const sorted = [...new Set(vals)].sort((a,b) => higherBetter ? b-a : a-b);
+    cells.forEach(c => {
+      const v = parseFloat(c.dataset.v);
+      if(isNaN(v)) return;
+      if(v === sorted[0]) c.classList.add("best");
+      else if(v === sorted[1]) c.classList.add("second");
+    });
+  });
+}
+
+function numCell(v, digits=3){
+  const td = el("td", v === null ? "na" : "");
+  td.textContent = fmt(v, digits);
+  if(v !== null) td.dataset.v = v;
+  return td;
+}
+
+function modelCell(name){
+  const td = el("td","l");
+  const s = el("span","mname", name); td.appendChild(s);
+  const f = el("span","fam" + (MODELS[name].fam === "ar" ? " ar" : ""), MODELS[name].fam === "ar" ? "autoregressive" : "joint");
+  td.appendChild(f);
+  td.title = MODELS[name].note;
+  return td;
+}
+
+/* ---------------- leaderboard ---------------- */
+let curDs = "rossmann", sortKey = "ts", sortDir = -1, famFilter = "all";
+const KEYS = ["sd","ts","cs","lg","st"];
+
+function buildTabs(){
+  const box = $("#dsTabs");
+  Object.entries(DATASETS).forEach(([k,d]) => {
+    const b = el("button","tab",d.name);
+    b.setAttribute("role","tab");
+    b.setAttribute("aria-selected", k === curDs);
+    b.onclick = () => { curDs = k; [...box.children].forEach(c => c.setAttribute("aria-selected","false")); b.setAttribute("aria-selected","true"); renderLb(); };
+    box.appendChild(b);
+  });
+}
+
+function renderMeta(){
+  const d = DATASETS[curDs], box = $("#dsMeta");
+  box.innerHTML = "";
+  [["Domain",d.domain],["Time",d.time],["Sampling",d.per],["Trajectories",d.traj],["Schema",d.schema]]
+    .forEach(([k,v]) => { const c = el("span","chip"); c.innerHTML = k + " · <b>" + v + "</b>"; box.appendChild(c); });
+  const cs = el("span","chip");
+  cs.innerHTML = "Cross-sectional · <b>" + (d.time === "Absolute" && d.traj === "Dependent" ? "applicable" : "not applicable") + "</b>";
+  box.appendChild(cs);
+}
+
+function renderLb(){
+  renderMeta();
+  const data = SCORES[curDs], body = $("#lbBody");
+  body.innerHTML = "";
+  let rows = ORDER.filter(m => data[m])
+                  .filter(m => famFilter === "all" || MODELS[m].fam === famFilter)
+                  .map(m => ({m, v:data[m]}));
+  const ki = KEYS.indexOf(sortKey);
+  rows.sort((a,b) => {
+    const av = a.v[ki], bv = b.v[ki];
+    if(av === null && bv === null) return 0;
+    if(av === null) return 1;
+    if(bv === null) return -1;
+    return (av - bv) * sortDir;
+  });
+  rows.forEach((r,i) => {
+    const tr = document.createElement("tr");
+    tr.appendChild(el("td","l rank", String(i+1)));
+    tr.appendChild(modelCell(r.m));
+    r.v.forEach(v => tr.appendChild(numCell(v)));
+    body.appendChild(tr);
+  });
+  ORDER.filter(m => !data[m]).forEach(m => {
+    if(famFilter !== "all" && MODELS[m].fam !== famFilter) return;
+    const tr = document.createElement("tr");
+    tr.appendChild(el("td","l rank","—"));
+    tr.appendChild(modelCell(m));
+    for(let i=0;i<5;i++) tr.appendChild(numCell(null));
+    body.appendChild(tr);
+  });
+  markBest(body,[2,3,4,5,6]);
+  document.querySelectorAll("#lbTable th.sortable").forEach(th => {
+    th.classList.remove("asc","desc");
+    if(th.dataset.key === sortKey) th.classList.add(sortDir === -1 ? "desc" : "asc");
+  });
+}
+
+document.querySelectorAll("#lbTable th.sortable").forEach(th => {
+  th.onclick = () => {
+    const k = th.dataset.key;
+    if(k === sortKey) sortDir *= -1; else { sortKey = k; sortDir = -1; }
+    renderLb();
+  };
+});
+$("#famFilter").onchange = e => { famFilter = e.target.value; renderLb(); };
+$("#dlCsv").onclick = () => {
+  const d = SCORES[curDs];
+  let csv = "model,sd,ts,cs,lg,st\n";
+  ORDER.forEach(m => {
+    const v = d[m];
+    csv += m + "," + (v ? v.map(x => x === null ? "" : x).join(",") : ",,,,") + "\n";
+  });
+  const url = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+  const a = document.createElement("a");
+  a.href = url; a.download = "seq2synth_" + curDs + ".csv"; a.click();
+  URL.revokeObjectURL(url);
+};
+
+/* ---------------- sub-metric tables ---------------- */
+function renderSub(map, bodyId, tableId, keys){
+  const body = $(bodyId);
+  let state = {key:null, dir:-1};
+  function draw(){
+    body.innerHTML = "";
+    let rows = Object.entries(map);
+    if(state.key !== null){
+      const i = keys.indexOf(state.key);
+      rows.sort((a,b) => (a[1][i] - b[1][i]) * state.dir);
+    }
+    rows.forEach(([m,v]) => {
+      const tr = document.createElement("tr");
+      tr.appendChild(modelCell(m));
+      v.forEach(x => tr.appendChild(numCell(x)));
+      body.appendChild(tr);
+    });
+    markBest(body, keys.map((_,i) => i+1));
+    document.querySelectorAll(tableId + " th.sortable").forEach(th => {
+      th.classList.remove("asc","desc");
+      if(th.dataset.key === state.key) th.classList.add(state.dir === -1 ? "desc" : "asc");
+    });
+  }
+  document.querySelectorAll(tableId + " th.sortable").forEach(th => {
+    th.onclick = () => {
+      if(state.key === th.dataset.key) state.dir *= -1; else { state.key = th.dataset.key; state.dir = -1; }
+      draw();
+    };
+  });
+  draw();
+}
+renderSub(TSSUB,"#tsBody","#tsTable",["order","unique","duration","regularity","grid"]);
+renderSub(CSSUB,"#csBody","#csTable",["ks","tv","stat","cov","cont"]);
+
+/* longitudinal heatmap */
+(function(){
+  const body = $("#lgBody");
+  const lo = 0.60, hi = 1.00;
+  Object.entries(LGSUB).forEach(([m,vals]) => {
+    const tr = document.createElement("tr");
+    tr.appendChild(modelCell(m));
+    vals.forEach(v => {
+      const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+      const td = el("td","cell", v.toFixed(3));
+      const r = Math.round(220 - t*176), g = Math.round(230 - t*138), b = Math.round(246 - t*49);
+      td.style.background = `rgb(${r},${g},${b})`;
+      td.style.color = t > .55 ? "#fff" : "#1B2432";
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+})();
+
+/* privacy */
+(function(){
+  const body = $("#privBody");
+  Object.entries(PRIV).forEach(([m,v]) => {
+    const tr = document.createElement("tr");
+    tr.appendChild(modelCell(m));
+    tr.appendChild(numCell(v[0],2));
+    tr.appendChild(numCell(v[1]));
+    tr.appendChild(numCell(v[2],2));
+    tr.appendChild(numCell(v[3]));
+    tr.appendChild(numCell(v[4]));
+    tr.appendChild(numCell(v[5]));
+    body.appendChild(tr);
+  });
+  markBest(body,[1,2,3,4,5,6]);
+})();
+
+/* rank disagreement */
+(function(){
+  const body = $("#rankBody");
+  RANKDIS.forEach(r => {
+    const tr = document.createElement("tr");
+    const name = el("td","l", r[0]);
+    if(r[0].startsWith("Mean") || r[0] === "Pooled") name.style.fontWeight = "600";
+    tr.appendChild(name);
+    for(let i=1;i<9;i++){
+      const isInv = i % 2 === 0;
+      const td = numCell(r[i], isInv ? 2 : 3);
+      if(isInv) td.style.color = "var(--muted)";
+      tr.appendChild(td);
+    }
+    if(r[0].startsWith("Mean") || r[0] === "Pooled"){
+      tr.style.background = "#F4F7FB";
+      tr.style.borderTop = "1px solid var(--rule)";
+    }
+    body.appendChild(tr);
+  });
+})();
+
+/* utility */
+(function(){
+  const body = $("#utilBody");
+  UTIL.forEach(r => {
+    const tr = document.createElement("tr");
+    const name = el("td","l", r[0]);
+    if(r[0] === "Average"){ name.style.fontWeight = "600"; tr.style.background = "#F4F7FB"; }
+    tr.appendChild(name);
+    for(let i=1;i<7;i++){
+      const td = numCell(r[i]);
+      if(i === 1 || i === 4) td.style.borderLeft = "1px solid var(--rule-soft)";
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  });
+})();
+
+/* taxonomy table */
+(function(){
+  const body = $("#dsBody");
+  TAXONOMY.forEach(r => {
+    const tr = document.createElement("tr");
+    const n = el("td","l");
+    if(r[6]) n.innerHTML = '<span class="core-dot"></span>' + r[0];
+    else n.textContent = r[0];
+    if(r[6]) n.style.fontWeight = "500";
+    tr.appendChild(n);
+    for(let i=1;i<6;i++){
+      const td = el("td","l", r[i]);
+      td.style.fontFamily = '"IBM Plex Mono", monospace';
+      td.style.fontSize = "13px";
+      td.style.color = "#4A5462";
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  });
+})();
+
+/* metric catalog */
+(function(){
+  const box = $("#catalog");
+  CATALOG.forEach(g => {
+    const c = el("div","catbox");
+    const h = el("h4"); h.innerHTML = g.group + " <span>" + g.cond + "</span>";
+    c.appendChild(h);
+    const ul = el("ul","mlist");
+    g.items.forEach(([name,desc,prov]) => {
+      const li = document.createElement("li");
+      const code = el("code","",name);
+      const d = el("span","muted small", desc);
+      const p = el("span","prov " + prov, prov);
+      const left = el("div"); left.style.flex = "1";
+      left.appendChild(code); left.appendChild(document.createElement("br")); left.appendChild(d);
+      li.appendChild(left); li.appendChild(p);
+      ul.appendChild(li);
+    });
+    c.appendChild(ul);
+    box.appendChild(c);
+  });
+})();
+
+/* citation copy */
+$("#copyBib").onclick = () => {
+  const txt = $("#bib").textContent.replace(/^Copy/, "").trim();
+  navigator.clipboard.writeText(txt).then(() => {
+    const b = $("#copyBib"); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1600);
+  });
+};
+
+/* nav */
+$("#navToggle").onclick = e => {
+  const open = $("#navLinks").classList.toggle("open");
+  e.currentTarget.setAttribute("aria-expanded", open);
+};
+document.querySelectorAll("#navLinks a").forEach(a => a.addEventListener("click", () => $("#navLinks").classList.remove("open")));
+
+const secIds = ["about","protocol","leaderboards","datasets","metrics","faq","cite"];
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if(en.isIntersecting){
+      document.querySelectorAll("#navLinks a").forEach(a => a.classList.remove("on"));
+      const link = document.querySelector('#navLinks a[href="#' + en.target.id + '"]');
+      if(link) link.classList.add("on");
+    }
+  });
+}, {rootMargin:"-45% 0px -50% 0px"});
+secIds.forEach(id => { const n = document.getElementById(id); if(n) obs.observe(n); });
+
+buildTabs();
+renderLb();
+</script>
+</body>
+</html>
